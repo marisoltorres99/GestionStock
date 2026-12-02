@@ -216,3 +216,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# .NET (backend/)
+bin/
+obj/
+*.user
+.vs/
+# Frontend compilado (npm run build lo copia aquí)
+backend/GestionStock.Api/wwwroot/
+
+# Node (frontend/)
+node_modules/

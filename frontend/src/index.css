@@ -1,0 +1,83 @@
+/* Estilos propios, migrados de static/styles.css de la versión Flask. */
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+}
+
+h1,
+h2 {
+  font-weight: bold;
+}
+
+.contenido-principal {
+  background-color: rgba(255, 255, 255, 0.95);
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 0 15px rgba(0, 0, 0, 0.15);
+  animation: aparecer 0.8s ease;
+  max-width: 1200px;
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .contenido-principal {
+    padding: 15px;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+  }
+}
+
+.btn {
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  transform: scale(1.03);
+}
+
+.btn-responsive {
+  width: 100%;
+}
+
+.btn-acciones {
+  min-width: 110px;
+}
+
+@media (min-width: 768px) {
+  .btn-responsive {
+    width: auto;
+  }
+}
+
+.card {
+  transition: transform 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+}
+
+.card-title i {
+  font-size: 1.2rem;
+  margin-right: 5px;
+}
+
+.navbar-brand {
+  font-weight: bold;
+  font-size: 1.4rem;
+}

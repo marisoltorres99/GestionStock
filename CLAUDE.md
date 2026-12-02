@@ -4,7 +4,72 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-GestionStock is a Flask web app for small-business stock and sales management. The UI, code identifiers and comments are in Spanish. It manages Productos, Clientes, Ventas (cash or "fiado"/credit), Pagos, and Informes (reports) that can be exported to Excel and PDF. Pages are server-rendered with Jinja2 + Bootstrap 5. There is no frontend build step and no JS framework.
+GestionStock is a small-business stock and sales management app. The UI, code identifiers and comments are in Spanish. It manages Productos, Clientes, Ventas (cash or "fiado"/credit), Pagos, and Informes (reports) that can be exported to Excel and PDF.
+
+The app is being migrated from Flask to **.NET 8 + React**. Both versions currently coexist in the repo:
+- `backend/` + `frontend/`: the new version. New work goes here.
+- `app.py`, `models/`, `routes/`, `services/`, `templates/`, `static/`: the original Flask version, kept as the reference for behaviour until the migration is finished.
+
+# New version (.NET 8 + React)
+
+## Commands
+
+Backend (from `backend/`):
+- `dotnet build`
+- `dotnet run --project GestionStock.Api --launch-profile http`: API on http://localhost:5080, Swagger at `/swagger`.
+- `dotnet tool restore`: installs the local `dotnet-ef` tool (`.config/dotnet-tools.json`).
+- `dotnet ef migrations add <Nombre> --project GestionStock.Api -o Data/Migrations`: run after changing a model or `AppDbContext`.
+
+Pending migrations are applied automatically at startup (`Database.Migrate()` in `Program.cs`), which also creates the database if it doesn't exist.
+
+Frontend (from `frontend/`):
+- `npm install`
+- `npm run dev`: Vite dev server. It proxies `/api` to http://localhost:5080, so the backend must be running.
+- `npm run build`: type-checks with `tsc`, then builds into `backend/GestionStock.Api/wwwroot` (gitignored). In production, the API serves the frontend from there, with a fallback to `index.html` for client-side routes.
+- `npm run lint`: runs oxlint.
+
+There are no tests yet.
+
+## Configuration
+
+- **Database:** SQL Server, configured in `appsettings.json` as `ConnectionStrings:GestionStock` (default `.\SQLEXPRESS`, Windows authentication, database `GestionStock`).
+- **Time zone:** the `ZonaHoraria` setting (IANA id, default `America/Argentina/Buenos_Aires`) defines what "today" and "this month" mean in the dashboard and reports.
+- **QuestPDF:** used under the Community license, set in `Program.cs`.
+
+## Backend architecture (`backend/GestionStock.Api`)
+
+- **Controllers/**
+  - Thin `[ApiController]`s under `/api/<entidad>` (`productos`, `clientes`, `ventas`, `pagos`). They query `AppDbContext` directly and project to DTO records.
+  - `InformesController` serves `/api/dashboard` and `/api/informes/*`. Each report has three routes: JSON, `/excel` and `/pdf`. All three use the same `InformeService` query, and both exports share one `TablaExportable` builder.
+- **Services/**
+  - `VentaService.CrearAsync`: the sale flow. It runs in one transaction: validates the input, merges repeated productos, checks and decrements stock, stores `PrecioUnitario` and computes `Total`.
+  - `DeudaService`: the single source of truth for debt (fiado ventas − pagos). A negative result means the cliente has a credit balance.
+  - `InformeService`: dashboard and report queries.
+  - `ExportService`: generic Excel (ClosedXML) and PDF (QuestPDF) generation from a `TablaExportable`.
+  - `RelojService`: computes UTC ranges for "today" and "this month" in the business time zone.
+- **Errores/**
+  - Business code throws `ReglaNegocioException` (→ 400), `NoEncontradoException` (→ 404) or `ConflictoException` (→ 409).
+  - `ManejadorErrores` turns these into ProblemDetails, with the message in `title`.
+  - DTO validation errors come from `[ApiController]` as ValidationProblemDetails (`errors`).
+- **Data/**
+  - `AppDbContext`: all `decimal` columns are `decimal(18,2)`. All `DateTime` values are stored in UTC and read back as `DateTimeKind.Utc`, so JSON dates end in `Z`. Foreign keys use `Restrict` (except Venta → DetalleVenta, which cascades). Deleting a producto or cliente that already has movements returns 409.
+  - Migrations live in `Data/Migrations`.
+- **Dtos/Dtos.cs:** all request/response records. `frontend/src/api/tipos.ts` mirrors them, so keep both in sync.
+
+## Frontend architecture (`frontend/src`)
+
+- `api/api.ts`: the only place that calls `fetch`. It converts ProblemDetails into `ApiError` with a user-facing message.
+- `api/tipos.ts`: API types.
+- `components/`:
+  - `Layout`: navbar and the `Outlet` for the current page.
+  - `Mensajes`: `useMensajes()` shows Bootstrap alerts, the replacement for Flask's `flash`. Its messages survive navigation.
+  - `useCarga`: a hook for loading data, returning `datos`, `error`, `cargando` and `recargar`.
+  - `Comunes`: `EstadoCarga`, `BotonEliminar` (with a confirmation modal), `BotonVolver` and `BadgeTipoPago`.
+- `pages/<entidad>/`: one component per screen. Routes are defined in `App.tsx` and mirror the old Flask URLs.
+- `utils/formato.ts`: `formatoMoneda` and `formatoFecha`, both using the es-AR locale. Dates are shown in the browser's local time.
+- Styling: Bootstrap 5 through `react-bootstrap` (no Bootstrap JS), Bootstrap Icons, and `index.css`, ported from `static/styles.css`.
+
+# Legacy Flask version
 
 ## Commands
 
