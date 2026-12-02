@@ -9,8 +9,14 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// En App Service la cadena de conexión se define en Configuración > Cadenas de conexión
+// (nombre "GestionStock", tipo SQLAzure) y reemplaza a la de appsettings.json.
+// Los reintentos cubren los errores transitorios de Azure SQL, por ejemplo al
+// reanudarse la base serverless después de una pausa.
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("GestionStock")));
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("GestionStock"),
+        sql => sql.EnableRetryOnFailure()));
 
 builder.Services.AddSingleton<RelojService>();
 builder.Services.AddSingleton<ExportService>();

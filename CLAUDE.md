@@ -36,6 +36,14 @@ There are no tests yet.
 - **Time zone:** the `ZonaHoraria` setting (IANA id, default `America/Argentina/Buenos_Aires`) defines what "today" and "this month" mean in the dashboard and reports.
 - **QuestPDF:** used under the Community license, set in `Program.cs`.
 
+## Deployment (Azure, free tier)
+
+The app runs on Azure App Service (Free F1, Linux, .NET 8) with Azure SQL Database (free offer). Step-by-step setup is in `docs/DESPLIEGUE-AZURE.md`.
+
+`.github/workflows/desplegar-azure.yml` deploys on push to `main` or `migracion-dotnet-react`: it builds the frontend into `wwwroot`, then runs `dotnet publish`. It needs the variable `AZURE_WEBAPP_NAME` and the secret `AZURE_WEBAPP_PUBLISH_PROFILE`; while the variable is unset, the job is skipped.
+
+`EnableRetryOnFailure` is on, because the serverless database pauses when idle. Any manual transaction must therefore run inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`, as `VentaService` does; otherwise EF throws.
+
 ## Backend architecture (`backend/GestionStock.Api`)
 
 - **Controllers/**

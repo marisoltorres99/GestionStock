@@ -38,6 +38,18 @@ public class VentaService(AppDbContext db)
         if (items.Count == 0)
             throw new ReglaNegocioException("No seleccionaste productos");
 
+        // Con reintentos activados (EnableRetryOnFailure), una transacción manual tiene que
+        // ejecutarse dentro de la estrategia de ejecución para poder repetirse entera.
+        var estrategia = db.Database.CreateExecutionStrategy();
+        return await estrategia.ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            return await RegistrarAsync(dto, items);
+        });
+    }
+
+    private async Task<Venta> RegistrarAsync(VentaCrearDto dto, List<(int ProductoId, int Cantidad)> items)
+    {
         await using var transaccion = await db.Database.BeginTransactionAsync();
 
         var ids = items.Select(i => i.ProductoId).ToList();
