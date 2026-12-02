@@ -39,8 +39,9 @@ public class InformeService(AppDbContext db, RelojService reloj, DeudaService de
     public Task<List<ProductoVendidoDto>> ProductosMasVendidosAsync() =>
         db.DetallesVenta
             .GroupBy(d => new { d.ProductoId, d.Producto.Nombre })
+            // Ordenar antes de proyectar: EF no traduce un OrderBy sobre el record ya construido.
+            .OrderByDescending(g => g.Sum(d => d.Cantidad))
             .Select(g => new ProductoVendidoDto(g.Key.ProductoId, g.Key.Nombre, g.Sum(d => d.Cantidad)))
-            .OrderByDescending(p => p.CantidadVendida)
             .ToListAsync();
 
     public Task<List<ClienteDeudaDto>> ClientesConDeudaAsync() => deudas.ClientesConDeudaAsync();

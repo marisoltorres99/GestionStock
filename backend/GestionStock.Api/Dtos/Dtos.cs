@@ -65,7 +65,8 @@ public record PagoDto(int Id, int ClienteId, string ClienteNombre, decimal Monto
 
 public record PagoCrearDto(
     int ClienteId,
-    [Range(typeof(decimal), "0.01", "999999999", ErrorMessage = "El monto debe ser mayor que cero")]
+    [Range(typeof(decimal), "0.01", "999999999", ParseLimitsInInvariantCulture = true,
+        ErrorMessage = "El monto debe ser mayor que cero")]
     decimal Monto);
 
 // ---------- Informes ----------

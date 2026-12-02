@@ -18,10 +18,11 @@ builder.Services.AddScoped<DeudaService>();
 builder.Services.AddScoped<VentaService>();
 builder.Services.AddScoped<InformeService>();
 
+// Errores inesperados: ProblemDetails 500 (el middleware los registra en el log).
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<ManejadorErrores>();
 
-builder.Services.AddControllers();
+// Errores de negocio: 400/404/409 con el mensaje para el usuario.
+builder.Services.AddControllers(o => o.Filters.Add<ManejadorErrores>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

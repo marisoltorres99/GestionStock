@@ -1,14 +1,19 @@
-using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 
 namespace GestionStock.Api.Errores;
 
-/// <summary>Convierte las excepciones de negocio en respuestas ProblemDetails.</summary>
-public class ManejadorErrores(IProblemDetailsService problemDetails) : IExceptionHandler
+/// <summary>
+/// Filtro MVC que convierte las excepciones de negocio en respuestas ProblemDetails
+/// (400, 404 o 409) con el mensaje en "title". Al resolverlas aquí no llegan al
+/// middleware de excepciones, que solo registra en el log los errores inesperados (500).
+/// </summary>
+public class ManejadorErrores(ProblemDetailsFactory fabrica) : IExceptionFilter
 {
-    public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
+    public void OnException(ExceptionContext context)
     {
-        var status = exception switch
+        var status = context.Exception switch
         {
             ReglaNegocioException => StatusCodes.Status400BadRequest,
             NoEncontradoException => StatusCodes.Status404NotFound,
@@ -17,13 +22,10 @@ public class ManejadorErrores(IProblemDetailsService problemDetails) : IExceptio
         };
 
         if (status == 0)
-            return false;
+            return;
 
-        context.Response.StatusCode = status;
-        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
-        {
-            HttpContext = context,
-            ProblemDetails = new ProblemDetails { Status = status, Title = exception.Message }
-        });
+        var problema = fabrica.CreateProblemDetails(context.HttpContext, status, title: context.Exception.Message);
+        context.Result = new ObjectResult(problema) { StatusCode = status };
+        context.ExceptionHandled = true;
     }
 }
