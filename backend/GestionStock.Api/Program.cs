@@ -9,14 +9,16 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// En App Service la cadena de conexión se define en Configuración > Cadenas de conexión
-// (nombre "GestionStock", tipo SQLAzure) y reemplaza a la de appsettings.json.
-// Los reintentos cubren los errores transitorios de Azure SQL, por ejemplo al
-// reanudarse la base serverless después de una pausa.
+// Render indica en la variable PORT el puerto en el que debe escuchar la app.
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } puerto)
+    builder.WebHost.UseUrls($"http://0.0.0.0:{puerto}");
+
+// PostgreSQL: DATABASE_URL en Render, ConnectionStrings:GestionStock en local (ver CadenaConexion).
+// Los reintentos cubren errores transitorios, por ejemplo una base que se reanuda tras una pausa.
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("GestionStock"),
-        sql => sql.EnableRetryOnFailure()));
+    options.UseNpgsql(
+        CadenaConexion.Resolver(builder.Configuration),
+        pg => pg.EnableRetryOnFailure()));
 
 builder.Services.AddSingleton<RelojService>();
 builder.Services.AddSingleton<ExportService>();

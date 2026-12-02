@@ -3,7 +3,7 @@
 Sistema web de gestión de stock y ventas desarrollado con Python y Flask.
 Permite administrar productos, clientes, ventas, pagos y reportes comerciales mediante una interfaz responsive.
 
-> **Migración en curso:** hay una nueva versión con backend en **.NET 8** (ASP.NET Core Web API + EF Core + SQL Server) y frontend en **React** (Vite + TypeScript + Bootstrap) en las carpetas `backend/` y `frontend/`.
+> **Migración en curso:** hay una nueva versión con backend en **.NET 8** (ASP.NET Core Web API + EF Core + PostgreSQL) y frontend en **React** (Vite + TypeScript + Bootstrap) en las carpetas `backend/` y `frontend/`.
 
 ## ▶️ Ejecutar la versión .NET + React
 
@@ -11,7 +11,12 @@ Requisitos:
 
 * .NET 8 SDK
 * Node.js
-* SQL Server. La cadena de conexión está en `backend/GestionStock.Api/appsettings.json` (por defecto `.\SQLEXPRESS`).
+* PostgreSQL. La contraseña local se configura una sola vez, sin subirla al repositorio:
+
+```bash
+cd backend/GestionStock.Api
+dotnet user-secrets set "ConnectionStrings:GestionStock" "Host=localhost;Port=5432;Database=gestionstock;Username=postgres;Password=TU_CLAVE"
+```
 
 ```bash
 # Backend: crea la base de datos al arrancar y queda en http://localhost:5080 (Swagger en /swagger)
@@ -25,6 +30,8 @@ npm run dev
 ```
 
 Para producción, `npm run build` compila el frontend dentro de `backend/GestionStock.Api/wwwroot` y la API lo sirve en la misma URL.
+
+El despliegue en Render (Docker + PostgreSQL) se explica en [docs/DESPLIEGUE-RENDER.md](docs/DESPLIEGUE-RENDER.md).
 
 ---
 

@@ -32,17 +32,25 @@ There are no tests yet.
 
 ## Configuration
 
-- **Database:** SQL Server, configured in `appsettings.json` as `ConnectionStrings:GestionStock` (default `.\SQLEXPRESS`, Windows authentication, database `GestionStock`).
+- **Database:** PostgreSQL (Npgsql provider). `Data/CadenaConexion.cs` picks the connection:
+  - `DATABASE_URL` if set, in URL form (`postgres://user:pass@host:port/db?sslmode=...`), as Render and Neon provide it;
+  - otherwise `ConnectionStrings:GestionStock`. `appsettings.json` has `Host=localhost;Database=gestionstock;Username=postgres` without a password. Set the local one with `dotnet user-secrets set "ConnectionStrings:GestionStock" "Host=localhost;Port=5432;Database=gestionstock;Username=postgres;Password=..."` from `backend/GestionStock.Api`; never commit passwords.
+- **Port:** if the `PORT` env var is set (Render), the app listens on `0.0.0.0:$PORT`.
 - **Time zone:** the `ZonaHoraria` setting (IANA id, default `America/Argentina/Buenos_Aires`) defines what "today" and "this month" mean in the dashboard and reports.
 - **QuestPDF:** used under the Community license, set in `Program.cs`.
 
-## Deployment (Azure, free tier)
+## Deployment (Render, Docker)
 
-The app runs on Azure App Service (Free F1, Linux, .NET 8) with Azure SQL Database (free offer). Step-by-step setup is in `docs/DESPLIEGUE-AZURE.md`.
+The app deploys to Render as a single Docker web service, defined in `render.yaml` (Blueprint, free plan). Step-by-step setup is in `docs/DESPLIEGUE-RENDER.md`.
 
-`.github/workflows/desplegar-azure.yml` deploys on push to `main` or `migracion-dotnet-react`: it builds the frontend into `wwwroot`, then runs `dotnet publish`. It needs the variable `AZURE_WEBAPP_NAME` and the secret `AZURE_WEBAPP_PUBLISH_PROFILE`; while the variable is unset, the job is skipped.
+The root `Dockerfile` has three stages:
+1. Node builds the frontend into `wwwroot`.
+2. The .NET SDK runs `dotnet publish`.
+3. The runtime is the aspnet image plus `libfontconfig1` and DejaVu fonts, which QuestPDF and ClosedXML need on Linux.
 
-`EnableRetryOnFailure` is on, because the serverless database pauses when idle. Any manual transaction must therefore run inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`, as `VentaService` does; otherwise EF throws.
+`DATABASE_URL` is entered manually in Render. It can point to Render Postgres (the free plan expires after 30 days) or to Neon (free, no expiry).
+
+`EnableRetryOnFailure` is on, because serverless Postgres (Neon) suspends when idle. Any manual transaction must therefore run inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`, as `VentaService` does; otherwise EF throws.
 
 ## Backend architecture (`backend/GestionStock.Api`)
 

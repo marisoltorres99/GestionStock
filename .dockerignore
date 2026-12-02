@@ -1,0 +1,10 @@
+# Solo hacen falta backend/ y frontend/ para construir la imagen.
+**/node_modules
+**/bin
+**/obj
+backend/GestionStock.Api/wwwroot
+.git
+venv
+instance
+__pycache__
+*.db
