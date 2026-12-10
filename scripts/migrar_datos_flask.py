@@ -4,18 +4,22 @@ Copia los datos de la versión Flask a la base de la versión .NET + React.
 Origen:  la base de Flask, que puede ser
          - PostgreSQL (URL postgres://...), por ejemplo la de Render, o
          - SQLite (ruta a un archivo .db), por ejemplo instance/tienda.db.
-Destino: la base PostgreSQL de la versión .NET (URL postgres://...). Tiene que
-         tener las tablas creadas (la API las crea al arrancar) y estar vacía.
+Destino: la base SQL Server de la versión .NET (Azure SQL o local), como cadena de
+         conexión ODBC. En Azure: SQL Database > Cadenas de conexión > pestaña ODBC.
+         Tiene que tener las tablas creadas (la API las crea al arrancar) y estar vacía.
 
 Por defecto el script es una PRUEBA: lee, valida, copia y verifica, pero al final
 deshace todo (rollback). Para guardar los datos de verdad, agregar --aplicar.
 
-Uso (con el venv de la versión Flask, que ya tiene psycopg2):
-    python scripts/migrar_datos_flask.py --origen "postgres://..." --destino "postgres://..."
-    python scripts/migrar_datos_flask.py --origen "postgres://..." --destino "postgres://..." --aplicar
+Requisitos: el venv de la versión Flask (ya tiene psycopg2), más pyodbc
+(pip install pyodbc) y el "ODBC Driver 18 for SQL Server" instalado en Windows.
+
+Uso:
+    python scripts/migrar_datos_flask.py --origen instance/tienda.db --destino "Driver={ODBC Driver 18 for SQL Server};Server=tcp:...;Database=GestionStock;Uid=...;Pwd=...;Encrypt=yes;"
+    (agregar --aplicar para guardar)
 
 Qué hace:
-- Conserva los ID originales y después ajusta los contadores de ID de cada tabla.
+- Conserva los ID originales (IDENTITY_INSERT); SQL Server ajusta solo el contador de ID.
 - Las fechas de Flask estaban en UTC sin zona horaria: se guardan como UTC.
 - Los importes (float en Flask) se redondean a 2 decimales.
 - Aborta sin tocar nada si el destino no está vacío o si hay datos inconsistentes
@@ -30,7 +34,7 @@ from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
 import psycopg2
-from psycopg2.extras import execute_values
+import pyodbc
 
 TIPOS_PAGO = {"efectivo", "fiado"}
 
@@ -89,9 +93,9 @@ def fecha_utc(valor, descripcion, errores):
         return None
     if isinstance(valor, str):  # SQLite devuelve texto
         valor = datetime.fromisoformat(valor)
-    if valor.tzinfo is None:
-        valor = valor.replace(tzinfo=timezone.utc)
-    return valor.astimezone(timezone.utc)
+    if valor.tzinfo is not None:
+        valor = valor.astimezone(timezone.utc).replace(tzinfo=None)
+    return valor  # datetime2 sin zona; la API lo lee como UTC
 
 
 def texto(valor, maximo, descripcion, errores, obligatorio=True):
@@ -174,43 +178,45 @@ def convertir(datos):
 
 def comprobar_destino_vacio(cursor):
     for tabla in TABLAS_DESTINO:
-        try:
-            cursor.execute(f'SELECT COUNT(*) FROM "{tabla}"')
-        except psycopg2.errors.UndefinedTable:
+        cursor.execute("SELECT OBJECT_ID(?, 'U')", f"dbo.{tabla}")
+        if cursor.fetchone()[0] is None:
             raise ErrorMigracion(
                 f'El destino no tiene la tabla "{tabla}". Arranca una vez la API .NET contra esa base '
                 "para que cree las tablas, y vuelve a ejecutar el script.")
+        cursor.execute(f"SELECT COUNT(*) FROM [{tabla}]")
         if cursor.fetchone()[0] > 0:
             raise ErrorMigracion(f'La tabla "{tabla}" del destino ya tiene datos. El destino tiene que estar vacío.')
 
 
 def insertar(cursor, filas):
     for tabla, columnas in TABLAS_DESTINO.items():
-        if filas[tabla]:
-            lista = ", ".join(f'"{c}"' for c in columnas)
-            execute_values(cursor, f'INSERT INTO "{tabla}" ({lista}) VALUES %s', filas[tabla])
-        # Que el próximo ID generado siga al mayor ID copiado.
-        cursor.execute(
-            f"""SELECT setval(pg_get_serial_sequence('"{tabla}"', 'Id'),
-                              COALESCE((SELECT MAX("Id") FROM "{tabla}"), 0) + 1, false)""")
+        if not filas[tabla]:
+            continue
+        lista = ", ".join(f"[{c}]" for c in columnas)
+        marcas = ", ".join("?" for _ in columnas)
+        # IDENTITY_INSERT permite conservar los ID; al insertarlos, SQL Server mueve el
+        # contador de identidad para que el próximo ID generado siga al mayor copiado.
+        cursor.execute(f"SET IDENTITY_INSERT [{tabla}] ON")
+        cursor.executemany(f"INSERT INTO [{tabla}] ({lista}) VALUES ({marcas})", filas[tabla])
+        cursor.execute(f"SET IDENTITY_INSERT [{tabla}] OFF")
 
 
 def verificar(cursor, filas):
     """Compara cantidades y sumas de control entre lo convertido y lo que quedó en el destino."""
     controles = {
         "Clientes": None,
-        "Productos": ('SUM("Stock")', sum(f[3] for f in filas["Productos"])),
-        "Ventas": ('SUM("Total")', sum((f[2] for f in filas["Ventas"]), Decimal(0))),
-        "DetallesVenta": ('SUM("Cantidad")', sum(f[3] for f in filas["DetallesVenta"])),
-        "Pagos": ('SUM("Monto")', sum((f[1] for f in filas["Pagos"]), Decimal(0))),
+        "Productos": ('SUM([Stock])', sum(f[3] for f in filas["Productos"])),
+        "Ventas": ('SUM([Total])', sum((f[2] for f in filas["Ventas"]), Decimal(0))),
+        "DetallesVenta": ('SUM([Cantidad])', sum(f[3] for f in filas["DetallesVenta"])),
+        "Pagos": ('SUM([Monto])', sum((f[1] for f in filas["Pagos"]), Decimal(0))),
     }
     for tabla, control in controles.items():
-        cursor.execute(f'SELECT COUNT(*) FROM "{tabla}"')
+        cursor.execute(f"SELECT COUNT(*) FROM [{tabla}]")
         if cursor.fetchone()[0] != len(filas[tabla]):
             raise ErrorMigracion(f'Verificación fallida: cantidad de filas distinta en "{tabla}"')
         if control:
             expresion, esperado = control
-            cursor.execute(f'SELECT COALESCE({expresion}, 0) FROM "{tabla}"')
+            cursor.execute(f"SELECT COALESCE({expresion}, 0) FROM [{tabla}]")
             if cursor.fetchone()[0] != esperado:
                 raise ErrorMigracion(f'Verificación fallida: {expresion} distinto en "{tabla}"')
 
@@ -220,12 +226,13 @@ def verificar(cursor, filas):
 def main():
     parser = argparse.ArgumentParser(description="Copia los datos de la versión Flask a la versión .NET.")
     parser.add_argument("--origen", required=True, help="URL postgres:// de la base Flask o ruta a su archivo SQLite")
-    parser.add_argument("--destino", required=True, help="URL postgres:// de la base de la versión .NET")
+    parser.add_argument("--destino", required=True, help="cadena de conexión ODBC de la base SQL Server de la versión .NET")
     parser.add_argument("--aplicar", action="store_true", help="guardar los cambios (sin esto, solo es una prueba)")
     args = parser.parse_args()
 
-    if not es_url_postgres(args.destino):
-        sys.exit("El destino tiene que ser una URL postgres:// o postgresql://")
+    if "driver=" not in args.destino.lower():
+        sys.exit("El destino tiene que ser una cadena ODBC, por ejemplo: "
+                 '"Driver={ODBC Driver 18 for SQL Server};Server=...;Database=...;Uid=...;Pwd=...;Encrypt=yes;"')
 
     print("Leyendo el origen...")
     datos = leer_origen(args.origen)
@@ -242,13 +249,14 @@ def main():
             print(f"  ERROR: {e}")
         sys.exit(1)
 
-    conexion = psycopg2.connect(args.destino)
+    conexion = pyodbc.connect(args.destino, autocommit=False)
     try:
-        with conexion.cursor() as cursor:
-            comprobar_destino_vacio(cursor)
-            print("Copiando al destino...")
-            insertar(cursor, filas)
-            verificar(cursor, filas)
+        cursor = conexion.cursor()
+        cursor.fast_executemany = True
+        comprobar_destino_vacio(cursor)
+        print("Copiando al destino...")
+        insertar(cursor, filas)
+        verificar(cursor, filas)
 
         if args.aplicar:
             conexion.commit()

@@ -3,7 +3,7 @@
 Sistema web de gestión de stock y ventas desarrollado con Python y Flask.
 Permite administrar productos, clientes, ventas, pagos y reportes comerciales mediante una interfaz responsive.
 
-> **Migración en curso:** hay una nueva versión con backend en **.NET 8** (ASP.NET Core Web API + EF Core + PostgreSQL) y frontend en **React** (Vite + TypeScript + Bootstrap) en las carpetas `backend/` y `frontend/`.
+> **Migración en curso:** hay una nueva versión con backend en **.NET 8** (ASP.NET Core Web API + EF Core + SQL Server) y frontend en **React** (Vite + TypeScript + Bootstrap) en las carpetas `backend/` y `frontend/`.
 
 ## ▶️ Ejecutar la versión .NET + React
 
@@ -11,11 +11,11 @@ Requisitos:
 
 * .NET 8 SDK
 * Node.js
-* PostgreSQL. La contraseña local se configura una sola vez, sin subirla al repositorio:
+* SQL Server. Por defecto usa SQL Server Express local (`.\SQLEXPRESS`) con autenticación de Windows. Para otra instancia, configura la conexión una sola vez, sin subirla al repositorio:
 
 ```bash
 cd backend/GestionStock.Api
-dotnet user-secrets set "ConnectionStrings:GestionStock" "Host=localhost;Port=5432;Database=gestionstock;Username=postgres;Password=TU_CLAVE"
+dotnet user-secrets set "ConnectionStrings:GestionStock" "Server=...;Database=GestionStock;User Id=...;Password=...;TrustServerCertificate=True"
 ```
 
 ```bash
@@ -31,7 +31,7 @@ npm run dev
 
 Para producción, `npm run build` compila el frontend dentro de `backend/GestionStock.Api/wwwroot` y la API lo sirve en la misma URL.
 
-El despliegue en Render (Docker + PostgreSQL) se explica en [docs/DESPLIEGUE-RENDER.md](docs/DESPLIEGUE-RENDER.md).
+El despliegue gratuito en Azure (App Service F1 + Azure SQL) se explica en [docs/DESPLIEGUE-AZURE.md](docs/DESPLIEGUE-AZURE.md).
 
 ---
 

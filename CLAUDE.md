@@ -32,25 +32,22 @@ There are no tests yet.
 
 ## Configuration
 
-- **Database:** PostgreSQL (Npgsql provider). `Data/CadenaConexion.cs` picks the connection:
-  - `DATABASE_URL` if set, in URL form (`postgres://user:pass@host:port/db?sslmode=...`), as Render and Neon provide it;
-  - otherwise `ConnectionStrings:GestionStock`. `appsettings.json` has `Host=localhost;Database=gestionstock;Username=postgres` without a password. Set the local one with `dotnet user-secrets set "ConnectionStrings:GestionStock" "Host=localhost;Port=5432;Database=gestionstock;Username=postgres;Password=..."` from `backend/GestionStock.Api`; never commit passwords.
-- **Port:** if the `PORT` env var is set (Render), the app listens on `0.0.0.0:$PORT`.
+- **Database:** SQL Server (`Microsoft.EntityFrameworkCore.SqlServer`), connection string `ConnectionStrings:GestionStock`.
+  - `appsettings.json` points to local SQL Server Express (`.\SQLEXPRESS`, Windows auth).
+  - To use another instance locally, run `dotnet user-secrets set "ConnectionStrings:GestionStock" "..."` from `backend/GestionStock.Api`. Never commit passwords.
+  - In Azure it comes from the Web App's connection strings (name `GestionStock`, type `SQLAzure`).
 - **Time zone:** the `ZonaHoraria` setting (IANA id, default `America/Argentina/Buenos_Aires`) defines what "today" and "this month" mean in the dashboard and reports.
 - **QuestPDF:** used under the Community license, set in `Program.cs`.
 
-## Deployment (Render, Docker)
+## Deployment (Azure, free tier)
 
-The app deploys to Render as a single Docker web service, defined in `render.yaml` (Blueprint, free plan). Step-by-step setup is in `docs/DESPLIEGUE-RENDER.md`.
+The app deploys to Azure App Service (Free F1) as a single web app: the API serves the built frontend. The database is Azure SQL Database (free offer, auto-pause when the monthly limit runs out). Step-by-step setup is in `docs/DESPLIEGUE-AZURE.md`.
 
-The root `Dockerfile` has three stages:
-1. Node builds the frontend into `wwwroot`.
-2. The .NET SDK runs `dotnet publish`.
-3. The runtime is the aspnet image plus `libfontconfig1` and DejaVu fonts, which QuestPDF and ClosedXML need on Linux.
+`.github/workflows/desplegar-azure.yml` builds the frontend, runs `dotnet publish` and deploys on every push to `main` or `migracion-dotnet-react`. It is skipped until the `AZURE_WEBAPP_NAME` repo variable exists; it also needs the `AZURE_WEBAPP_PUBLISH_PROFILE` secret.
 
-`DATABASE_URL` is entered manually in Render. It can point to Render Postgres (the free plan expires after 30 days) or to Neon (free, no expiry).
+`scripts/migrar_datos_flask.py` copies the Flask data (SQLite or PostgreSQL) into the new SQL Server database, keeping ids. It uses `pyodbc` and an ODBC connection string, runs as a dry run (rollback) unless `--aplicar` is passed, and requires an empty destination.
 
-`EnableRetryOnFailure` is on, because serverless Postgres (Neon) suspends when idle. Any manual transaction must therefore run inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`, as `VentaService` does; otherwise EF throws.
+`EnableRetryOnFailure` is on, because the serverless Azure SQL database pauses when idle. Any manual transaction must therefore run inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`, as `VentaService` does; otherwise EF throws.
 
 ## Backend architecture (`backend/GestionStock.Api`)
 
