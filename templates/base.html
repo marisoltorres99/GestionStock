@@ -74,6 +74,16 @@
 
     </nav>
 
+    {% if config.MODO_DEMO %}
+
+    <div class="alert alert-warning text-center rounded-0 mb-0" role="status">
+        <i class="bi bi-info-circle-fill"></i>
+        Esta es una demo: los datos son compartidos y se reinician periódicamente.
+        No cargues información real.
+    </div>
+
+    {% endif %}
+
     <div class="container mt-3">
 
     {% with messages = get_flashed_messages(with_categories=true) %}

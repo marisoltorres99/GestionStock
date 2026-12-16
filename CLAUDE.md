@@ -12,7 +12,8 @@ Activate the venv first (Windows): `venv\Scripts\activate`. The VS Code workspac
 
 - Install dependencies: `pip install -r requirements.txt`
 - Run the dev server: `python app.py` (Flask default port 5000, `debug=True`)
-- Production (Render): `gunicorn app:app`, with `DATABASE_URL` pointing at PostgreSQL (`psycopg2-binary` is in requirements)
+- Production (Render): `gunicorn app:app`. It is a public demo at https://gestionstock-l3qd.onrender.com/ and must run without `DATABASE_URL`. If `DATABASE_URL` is set, the app uses that database (PostgreSQL; `psycopg2-binary` is in requirements) and demo mode is off.
+- Demo mode: on when there is no `DATABASE_URL` and either `RENDER` (set by Render) or `MODO_DEMO=1` is present. It uses `instance/demo.db`, loads sample data if empty (`services/demo_service.py`) and shows a notice in `base.html`. To try it locally in PowerShell: `$env:MODO_DEMO="1"; python app.py`
 - Create a migration after changing a model: `flask db migrate -m "description"`
 - Apply migrations: `flask db upgrade`
 

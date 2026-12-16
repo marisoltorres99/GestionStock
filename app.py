@@ -9,6 +9,7 @@ from flask_migrate import Migrate
 from models.cliente import Cliente
 from models.producto import Producto
 from models.venta import Venta
+from services.demo_service import cargar_datos_demo
 from sqlalchemy import func
 from datetime import datetime, timedelta
 import os
@@ -17,8 +18,15 @@ app = Flask(__name__)
 
 database_url = os.getenv("DATABASE_URL")
 
+# Modo demo: en Render (que define RENDER) o con MODO_DEMO=1, y solo si no hay
+# una base real configurada. Usa su propio archivo SQLite con datos de ejemplo.
+modo_demo = not database_url and bool(os.getenv("RENDER") or os.getenv("MODO_DEMO") == "1")
+app.config["MODO_DEMO"] = modo_demo
+
 if database_url:
     app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+elif modo_demo:
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///demo.db"
 else:
     app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///tienda.db"
 
@@ -28,6 +36,9 @@ db.init_app(app)
 
 with app.app_context():
     db.create_all()
+
+    if modo_demo:
+        cargar_datos_demo()
 
 #flask migrate
 migrate = Migrate(app, db)
