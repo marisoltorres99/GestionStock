@@ -26,11 +26,11 @@
 
                 <td>{{ item.cliente.nombre }}</td>
 
-                <td>$ {{ item.ventas }}</td>
+                <td>$ {{ item.ventas | pesos }}</td>
 
-                <td>$ {{ item.pagos }}</td>
+                <td>$ {{ item.pagos | pesos }}</td>
 
-                <td>$ {{ item.deuda }}</td>
+                <td>$ {{ item.deuda | pesos }}</td>
 
             </tr>
 

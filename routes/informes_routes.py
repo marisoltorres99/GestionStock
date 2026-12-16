@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select
 from models.db import db
 from services.deuda_service import calcular_deuda_cliente
+from services.formato_service import formatear_pesos
 
 from openpyxl import Workbook
 from flask import send_file
@@ -211,7 +212,7 @@ def exportarVentasPDF():
             venta.fecha.strftime('%d/%m/%Y %H:%M'),
             cliente,
             venta.tipo_pago,
-            f"$ {venta.total}"
+            f"$ {formatear_pesos(venta.total)}"
         ])
 
     tabla = Table(datos)
@@ -343,9 +344,9 @@ def exportarClientesDeudasPDF():
 
         datos.append([
             item["cliente"].nombre,
-            f"$ {item['ventas']}",
-            f"$ {item['pagos']}",
-            f"$ {item['deuda']}"
+            f"$ {formatear_pesos(item['ventas'])}",
+            f"$ {formatear_pesos(item['pagos'])}",
+            f"$ {formatear_pesos(item['deuda'])}"
         ])
 
     tabla = Table(datos)

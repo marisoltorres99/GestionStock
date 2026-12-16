@@ -10,6 +10,7 @@ from models.cliente import Cliente
 from models.producto import Producto
 from models.venta import Venta
 from services.demo_service import cargar_datos_demo
+from services.formato_service import formatear_pesos
 from sqlalchemy import func
 from datetime import datetime, timedelta
 import os
@@ -52,6 +53,8 @@ app.register_blueprint(informe_bp)
 
 #flash
 app.secret_key = "clave_secreta"
+
+app.add_template_filter(formatear_pesos, "pesos")
 
 @app.route("/")
 def home():

@@ -6,7 +6,7 @@
 
 <hr>
 
-<h3>Total vendido hoy: $ {{ totalRecaudadoHoy }}</h3>
+<h3>Total vendido hoy: $ {{ totalRecaudadoHoy | pesos }}</h3>
 
 <h3>Cantidad de ventas: {{ ventas|length }}</h3>
 
@@ -45,7 +45,7 @@
 
                 <td>{{ venta.tipo_pago }}</td>
 
-                <td>$ {{ venta.total }}</td>
+                <td>$ {{ venta.total | pesos }}</td>
 
             </tr>
 

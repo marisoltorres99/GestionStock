@@ -19,12 +19,12 @@
 
 <p>
     <strong>Total ventas fiadas:</strong>
-    $ {{ monto_ventas_fiadas }}
+    $ {{ monto_ventas_fiadas | pesos }}
 </p>
 
 <p>
     <strong>Total pagos realizados:</strong>
-    $ {{ monto_pagos }}
+    $ {{ monto_pagos | pesos }}
 </p>
 
 <p>
@@ -32,10 +32,10 @@
 
     {% if deuda > 0 %}
         <span class="text-danger fw-bold">
-            $ {{ deuda }}
+            $ {{ deuda | pesos }}
         </span>
     {% elif deuda < 0 %}
-        <span class="text-primary fw-bold">Saldo a favor: $ {{ deuda | abs }}</span>
+        <span class="text-primary fw-bold">Saldo a favor: $ {{ deuda | abs | pesos }}</span>
     {% else %}
         <span class="text-success fw-bold">
             Sin deuda
@@ -67,7 +67,7 @@
 
                 <td>{{ venta.tipo_pago }}</td>
 
-                <td>$ {{ venta.total }}</td>
+                <td>$ {{ venta.total | pesos }}</td>
 
             </tr>
 
@@ -100,7 +100,7 @@
 
                 <td> {{ pago.fecha.strftime('%d/%m/%Y %H:%M') }} </td>
 
-                <td>$ {{ pago.monto }}</td>
+                <td>$ {{ pago.monto | pesos }}</td>
 
             </tr>
 
