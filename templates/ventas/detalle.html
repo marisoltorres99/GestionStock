@@ -33,14 +33,14 @@
         <tr>
             <td>{{ d.producto.nombre }}</td>
             <td>{{ d.cantidad }}</td>
-            <td>{{ d.precio_unitario }}</td>
-            <td>{{ d.cantidad * d.precio_unitario }}</td>
+            <td>$ {{ d.precio_unitario | pesos }}</td>
+            <td>$ {{ (d.cantidad * d.precio_unitario) | pesos }}</td>
         </tr>
         {% endfor %}
     </table>
 </div>
 
-<h3>Total: {{ venta.total }}</h3>
+<h3>Total: $ {{ venta.total | pesos }}</h3>
 
 <a class="btn btn-secondary btn-responsive" href="/ventas">Volver</a>
 

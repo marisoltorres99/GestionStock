@@ -21,7 +21,7 @@
         <tr>
             <td>{{ p.id }}</td>
             <td>{{ p.cliente.nombre }}</td>
-            <td>{{ p.monto }}</td>
+            <td>$ {{ p.monto | pesos }}</td>
             <td>{{ p.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
         </tr>
         {% endfor %}

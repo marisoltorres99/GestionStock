@@ -47,7 +47,7 @@
                 {% endif %}
             </td>
 
-            <td>{{ v.total }}</td>
+            <td>$ {{ v.total | pesos }}</td>
 
             <td>
                 <a class="btn btn-primary btn-responsive" href="/ventas/{{ v.id }}">Ver detalle</a>
