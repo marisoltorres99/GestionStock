@@ -5,6 +5,16 @@ Permite administrar productos, clientes, ventas, pagos y reportes comerciales me
 
 ---
 
+# 🌐 Demo
+
+👉 **[Probar la demo en línea](https://gestionstock-l3qd.onrender.com/)**
+
+* Viene cargada con datos de ejemplo: productos, clientes, ventas y pagos.
+* Los datos son compartidos entre quienes la usan y se reinician periódicamente, así que no cargues información real.
+* Está alojada en el plan gratuito de Render: si nadie la usó en un rato, la primera carga puede tardar alrededor de un minuto.
+
+---
+
 # 🚀 Funcionalidades
 
 ## 📦 Gestión de Productos
@@ -84,7 +94,7 @@ Permite administrar productos, clientes, ventas, pagos y reportes comerciales me
 
 # ☁️ Deploy
 
-* Render
+* Render ([demo en línea](https://gestionstock-l3qd.onrender.com/))
 
 ---
 
