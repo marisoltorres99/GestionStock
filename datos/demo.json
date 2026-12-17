@@ -1,0 +1,63 @@
+{
+  "productos": [
+    {"nombre": "Yerba mate 1 kg", "precio": 4500, "stock": 24},
+    {"nombre": "Azúcar 1 kg", "precio": 1300, "stock": 40},
+    {"nombre": "Leche entera 1 L", "precio": 1600, "stock": 30},
+    {"nombre": "Fideos 500 g", "precio": 1200, "stock": 35},
+    {"nombre": "Aceite de girasol 900 ml", "precio": 3200, "stock": 12},
+    {"nombre": "Galletitas surtidas", "precio": 1800, "stock": 18},
+    {"nombre": "Gaseosa cola 2,25 L", "precio": 3500, "stock": 15},
+    {"nombre": "Detergente 750 ml", "precio": 2400, "stock": 3}
+  ],
+  "clientes": [
+    {"nombre": "Ana Ejemplo", "telefono": "11 5555-0101"},
+    {"nombre": "Bruno Ejemplo", "telefono": "11 5555-0102"},
+    {"nombre": "Carla Ejemplo", "telefono": "11 5555-0103"},
+    {"nombre": "Diego Ejemplo", "telefono": "11 5555-0104"}
+  ],
+  "ventas": [
+    {"dias_atras": 12, "cliente": "Ana Ejemplo", "tipo_pago": "fiado", "items": [
+      {"producto": "Yerba mate 1 kg", "cantidad": 2},
+      {"producto": "Azúcar 1 kg", "cantidad": 2},
+      {"producto": "Leche entera 1 L", "cantidad": 4}
+    ]},
+    {"dias_atras": 9, "cliente": null, "tipo_pago": "efectivo", "items": [
+      {"producto": "Gaseosa cola 2,25 L", "cantidad": 2},
+      {"producto": "Galletitas surtidas", "cantidad": 3}
+    ]},
+    {"dias_atras": 7, "cliente": "Bruno Ejemplo", "tipo_pago": "fiado", "items": [
+      {"producto": "Aceite de girasol 900 ml", "cantidad": 2},
+      {"producto": "Fideos 500 g", "cantidad": 4}
+    ]},
+    {"dias_atras": 5, "cliente": "Carla Ejemplo", "tipo_pago": "efectivo", "items": [
+      {"producto": "Yerba mate 1 kg", "cantidad": 1},
+      {"producto": "Galletitas surtidas", "cantidad": 2}
+    ]},
+    {"dias_atras": 3, "cliente": "Diego Ejemplo", "tipo_pago": "fiado", "items": [
+      {"producto": "Leche entera 1 L", "cantidad": 6},
+      {"producto": "Azúcar 1 kg", "cantidad": 1}
+    ]},
+    {"dias_atras": 1, "cliente": null, "tipo_pago": "efectivo", "items": [
+      {"producto": "Detergente 750 ml", "cantidad": 1},
+      {"producto": "Fideos 500 g", "cantidad": 3}
+    ]},
+    {"dias_atras": 0, "cliente": null, "tipo_pago": "efectivo", "items": [
+      {"producto": "Gaseosa cola 2,25 L", "cantidad": 1},
+      {"producto": "Galletitas surtidas", "cantidad": 1}
+    ]},
+    {"dias_atras": 0, "cliente": "Ana Ejemplo", "tipo_pago": "fiado", "items": [
+      {"producto": "Yerba mate 1 kg", "cantidad": 1},
+      {"producto": "Leche entera 1 L", "cantidad": 2}
+    ]},
+    {"dias_atras": 0, "cliente": "Carla Ejemplo", "tipo_pago": "efectivo", "items": [
+      {"producto": "Aceite de girasol 900 ml", "cantidad": 1},
+      {"producto": "Azúcar 1 kg", "cantidad": 2},
+      {"producto": "Fideos 500 g", "cantidad": 2}
+    ]}
+  ],
+  "pagos": [
+    {"dias_atras": 6, "cliente": "Ana Ejemplo", "monto": 10000},
+    {"dias_atras": 2, "cliente": "Diego Ejemplo", "monto": 10900},
+    {"dias_atras": 0, "cliente": "Bruno Ejemplo", "monto": 5000}
+  ]
+}

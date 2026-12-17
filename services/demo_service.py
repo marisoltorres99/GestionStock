@@ -1,4 +1,6 @@
+import json
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy.exc import IntegrityError
 
@@ -9,93 +11,124 @@ from models.pago import Pago
 from models.producto import Producto
 from models.venta import Venta
 
-# (nombre, precio, stock)
-PRODUCTOS = [
-    ("Yerba mate 1 kg", 4500, 24),
-    ("Azúcar 1 kg", 1300, 40),
-    ("Leche entera 1 L", 1600, 30),
-    ("Fideos 500 g", 1200, 35),
-    ("Aceite de girasol 900 ml", 3200, 12),
-    ("Galletitas surtidas", 1800, 18),
-    ("Gaseosa cola 2,25 L", 3500, 15),
-    ("Detergente 750 ml", 2400, 3),
-]
-
-# (nombre, telefono)
-CLIENTES = [
-    ("Ana Ejemplo", "11 5555-0101"),
-    ("Bruno Ejemplo", "11 5555-0102"),
-    ("Carla Ejemplo", "11 5555-0103"),
-    ("Diego Ejemplo", "11 5555-0104"),
-]
-
-# (días atrás, cliente o None, tipo de pago, [(producto, cantidad), ...])
-# Clientes y productos se indican por su posición en las listas, desde 1.
-VENTAS = [
-    (12, 1, "fiado", [(1, 2), (2, 2), (3, 4)]),
-    (9, None, "efectivo", [(7, 2), (6, 3)]),
-    (7, 2, "fiado", [(5, 2), (4, 4)]),
-    (5, 3, "efectivo", [(1, 1), (6, 2)]),
-    (3, 4, "fiado", [(3, 6), (2, 1)]),
-    (1, None, "efectivo", [(8, 1), (4, 3)]),
-    (0, None, "efectivo", [(7, 1), (6, 1)]),
-    (0, 1, "fiado", [(1, 1), (3, 2)]),
-    (0, 3, "efectivo", [(5, 1), (2, 2), (4, 2)]),
-]
-
-# (días atrás, cliente, monto)
-PAGOS = [
-    (6, 1, 10000),
-    (2, 4, 10900),
-    (0, 2, 5000),
-]
+ARCHIVO_DEMO = Path(__file__).resolve().parent.parent / "datos" / "demo.json"
 
 
-def cargar_datos_demo():
-    """Carga datos de ejemplo si la base de la demo está vacía."""
+class DatosDemoInvalidos(Exception):
+    pass
 
-    if Producto.query.first() or Cliente.query.first():
-        return
+
+def leer_datos_demo(ruta=ARCHIVO_DEMO):
+    """Lee el JSON de la demo y valida que las referencias por nombre existan."""
+
+    with open(ruta, encoding="utf-8") as archivo:
+        datos = json.load(archivo)
+
+    for clave in ("productos", "clientes", "ventas", "pagos"):
+        if not isinstance(datos.get(clave), list):
+            raise DatosDemoInvalidos(f'Falta la lista "{clave}"')
+
+    productos = [p["nombre"] for p in datos["productos"]]
+    clientes = [c["nombre"] for c in datos["clientes"]]
+
+    for tipo, nombres in (("producto", productos), ("cliente", clientes)):
+        repetidos = {n for n in nombres if nombres.count(n) > 1}
+        if repetidos:
+            raise DatosDemoInvalidos(f"Nombre de {tipo} repetido: {', '.join(sorted(repetidos))}")
+
+    def revisar_cliente(nombre, donde, obligatorio):
+        if nombre is None:
+            if obligatorio:
+                raise DatosDemoInvalidos(f"{donde}: falta el cliente")
+        elif nombre not in clientes:
+            raise DatosDemoInvalidos(f'{donde}: cliente desconocido "{nombre}"')
+
+    for n, venta in enumerate(datos["ventas"], start=1):
+        donde = f"Venta {n}"
+        if venta["tipo_pago"] not in ("efectivo", "fiado"):
+            raise DatosDemoInvalidos(f'{donde}: tipo de pago inválido "{venta["tipo_pago"]}"')
+        revisar_cliente(venta.get("cliente"), donde, venta["tipo_pago"] == "fiado")
+        if not venta["items"]:
+            raise DatosDemoInvalidos(f"{donde}: no tiene productos")
+        for item in venta["items"]:
+            if item["producto"] not in productos:
+                raise DatosDemoInvalidos(f'{donde}: producto desconocido "{item["producto"]}"')
+            if item["cantidad"] <= 0:
+                raise DatosDemoInvalidos(f"{donde}: la cantidad debe ser mayor que 0")
+
+    for n, pago in enumerate(datos["pagos"], start=1):
+        revisar_cliente(pago.get("cliente"), f"Pago {n}", True)
+
+    return datos
+
+
+def vaciar_base():
+    for modelo in (DetalleVenta, Venta, Pago, Producto, Cliente):
+        db.session.query(modelo).delete()
+    db.session.commit()
+
+
+def cargar_datos_demo(reiniciar=False):
+    """Carga los datos de datos/demo.json.
+
+    Sin reiniciar, solo carga si la base está vacía (arranque de la app).
+    Con reiniciar=True, primero borra todo (comando flask cargar-demo).
+    Devuelve True si cargó los datos.
+    """
+
+    datos = leer_datos_demo()
+
+    if reiniciar:
+        vaciar_base()
+    elif Producto.query.first() or Cliente.query.first():
+        return False
 
     ahora = datetime.today()
     inicio_hoy = ahora.replace(hour=0, minute=0, second=0, microsecond=0)
 
-    def fecha(dias):
-        if dias == 0:
+    def fecha(dias_atras):
+        if dias_atras == 0:
             # que siga siendo "hoy" aunque recién haya pasado la medianoche
             return max(inicio_hoy, ahora - timedelta(hours=1))
-        return ahora - timedelta(days=dias)
+        return ahora - timedelta(days=dias_atras)
 
     # Los ids son fijos: si dos procesos arrancan a la vez, el segundo
     # falla por id repetido en lugar de duplicar los datos.
-    for id, (nombre, precio, stock) in enumerate(PRODUCTOS, start=1):
-        db.session.add(Producto(id=id, nombre=nombre, precio=precio, stock=stock))
+    productos = {}
+    for id, p in enumerate(datos["productos"], start=1):
+        productos[p["nombre"]] = Producto(id=id, nombre=p["nombre"], precio=p["precio"], stock=p["stock"])
 
-    for id, (nombre, telefono) in enumerate(CLIENTES, start=1):
-        db.session.add(Cliente(id=id, nombre=nombre, telefono=telefono))
+    clientes = {}
+    for id, c in enumerate(datos["clientes"], start=1):
+        clientes[c["nombre"]] = Cliente(id=id, nombre=c["nombre"], telefono=c.get("telefono"))
 
-    for id, (dias, cliente_id, tipo_pago, items) in enumerate(VENTAS, start=1):
+    db.session.add_all(list(productos.values()) + list(clientes.values()))
+
+    for id, v in enumerate(datos["ventas"], start=1):
         detalles = [
             DetalleVenta(
-                producto_id=producto_id,
-                cantidad=cantidad,
-                precio_unitario=PRODUCTOS[producto_id - 1][1],
+                producto=productos[item["producto"]],
+                cantidad=item["cantidad"],
+                precio_unitario=productos[item["producto"]].precio,
             )
-            for producto_id, cantidad in items
+            for item in v["items"]
         ]
         db.session.add(Venta(
             id=id,
-            fecha=fecha(dias),
-            cliente_id=cliente_id,
-            tipo_pago=tipo_pago,
+            fecha=fecha(v["dias_atras"]),
+            cliente=clientes.get(v.get("cliente")),
+            tipo_pago=v["tipo_pago"],
             total=sum(d.cantidad * d.precio_unitario for d in detalles),
             detalles=detalles,
         ))
 
-    for id, (dias, cliente_id, monto) in enumerate(PAGOS, start=1):
-        db.session.add(Pago(id=id, fecha=fecha(dias), cliente_id=cliente_id, monto=monto))
+    for id, p in enumerate(datos["pagos"], start=1):
+        db.session.add(Pago(id=id, fecha=fecha(p["dias_atras"]), cliente=clientes[p["cliente"]], monto=p["monto"]))
 
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
+        return False
+
+    return True

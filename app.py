@@ -1,3 +1,4 @@
+import click
 from flask import Flask, render_template
 from models.db import db
 from routes.productos_routes import producto_bp
@@ -40,6 +41,19 @@ with app.app_context():
 
     if modo_demo:
         cargar_datos_demo()
+
+@app.cli.command("cargar-demo")
+def cargar_demo():
+    """Borra la base de la demo y la vuelve a llenar con datos/demo.json."""
+
+    if not modo_demo:
+        raise click.ClickException(
+            "Solo funciona en modo demo (MODO_DEMO=1 y sin DATABASE_URL), "
+            "para no borrar datos reales."
+        )
+
+    cargar_datos_demo(reiniciar=True)
+    click.echo("Datos de la demo cargados.")
 
 #flask migrate
 migrate = Migrate(app, db)
